@@ -5,7 +5,7 @@ import os
 def roi2gii(roi_data, atlasfile, fpath, fname, mask=None):
     """Create GIFTI Image from ROI values and save it in the results."""
     # If data is not formatted as a dictionary we assume the first half corresponds to the left hemisphere
-    if ~isinstance(roi_data,dict):  
+    if not isinstance(roi_data,dict):
         n_units = roi_data.shape[0]
         roi_data = {'L': roi_data[:n_units//2], 'R': roi_data[n_units//2:]}
 
@@ -16,8 +16,11 @@ def roi2gii(roi_data, atlasfile, fpath, fname, mask=None):
         label_gii = nib.load(atlasfile.format(hemi=hemi))
         label_data = label_gii.darrays[0].data
 
-        # idx2label = np.sort(np.unique(label_data))
-        idx2label = list(label_gii.labeltable.get_labels_as_dict().keys())
+        # surfParcellate.py only saves the labels that have vertices, in this order
+        idx2label = np.unique(label_data)
+        # Otherwise the data has a value for each label of the label table (e.g. Desikan with corpuscallosum added)
+        if len(roi_data[hemi]) != len(idx2label):
+            idx2label = list(label_gii.labeltable.get_labels_as_dict().keys())
         # Copy ROI value to vertices 
         n_vertices = len(label_data)
         surface_values[hemi] = np.zeros(n_vertices, dtype='float32')
